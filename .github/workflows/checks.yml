@@ -11,7 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Playwright 1.56 has no Chromium build for ubuntu-latest (26.04, Dec 2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +35,7 @@ jobs:
           export PLAYWRIGHT_PATH="$(npm root -g)/playwright/index.mjs"
           python3 -m http.server 8080 >/dev/null 2>&1 &
           node pocus/test/review.e2e.mjs
+          node pocus/test/scroll-back.e2e.mjs
       - name: Save rendered previews
         if: always()
         uses: actions/upload-artifact@v4
