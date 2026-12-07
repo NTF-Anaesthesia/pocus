@@ -34,6 +34,7 @@ jobs:
           export PLAYWRIGHT_PATH="$(npm root -g)/playwright/index.mjs"
           python3 -m http.server 8080 >/dev/null 2>&1 &
           node pocus/test/review.e2e.mjs
+          node pocus/test/scroll-back.e2e.mjs
       - name: Save rendered previews
         if: always()
         uses: actions/upload-artifact@v4

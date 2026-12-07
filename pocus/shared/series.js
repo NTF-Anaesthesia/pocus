@@ -43,6 +43,18 @@
  document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(!a||a.hasAttribute('data-jump'))return;const raw=a.getAttribute('href');if(raw.length<2)return;event.preventDefault();routeHash(raw);});
  window.addEventListener('hashchange',event=>routeHash(new URL(event.newURL).hash));
  routeHash(window.POCUS_INITIAL_HASH||location.hash);
+ // Back to this lecture from another page lands where the reader was. Sections scroll inside .slide, and when Back
+ // reloads the page (no back-forward cache, common on phones) the browser restores only the window, so each section's
+ // scroll is kept for this tab and put back once the section is drawn. Forward visits, Next and Prev still open at the top.
+ const SCROLL_KEY='pocus-scroll:'+location.pathname,activeSlide=()=>slides.find(s=>s.classList.contains('active')),slideKey=s=>s.id||String(slides.indexOf(s)+1);
+ const readScroll=()=>{try{return JSON.parse(sessionStorage.getItem(SCROLL_KEY))||{};}catch{return {};}};
+ const saveScroll=()=>{const s=activeSlide();if(!s)return;const saved=readScroll();saved[slideKey(s)]=Math.round(s.scrollTop);try{sessionStorage.setItem(SCROLL_KEY,JSON.stringify(saved));}catch{}};
+ window.addEventListener('pagehide',saveScroll);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveScroll();});
+ (()=>{if(performance.getEntriesByType?.('navigation')[0]?.type!=='back_forward')return;const s=activeSlide(),want=s&&readScroll()[slideKey(s)];if(!want)return;
+  let tries=0,stop=false;const cancel=()=>{stop=true;};['wheel','touchstart','keydown'].forEach(t=>window.addEventListener(t,cancel,{once:true,passive:true}));
+  // Images and drawings can still be growing the section, so retry for a short while until the position fits.
+  const apply=()=>{if(stop||!s.classList.contains('active'))return;s.scrollTop=want;if(Math.abs(s.scrollTop-want)>1&&++tries<90)requestAnimationFrame(apply);};
+  requestAnimationFrame(()=>requestAnimationFrame(apply));window.addEventListener('load',()=>{tries=0;requestAnimationFrame(apply);},{once:true});})();
  document.querySelectorAll('video').forEach(video=>{video.preload='none';video.playsInline=true;});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('video').forEach(v=>v.pause());});
 })();
